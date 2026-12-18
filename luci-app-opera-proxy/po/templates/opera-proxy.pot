@@ -362,6 +362,14 @@ msgid "Number of repeated discover requests to aggregate and deduplicate (defaul
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "Discover CSV file"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "Read proxy endpoints from a CSV file instead of the SurfEasy discover API (default \"/root/proxies.csv\")"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "Verbosity"
 msgstr ""
 
