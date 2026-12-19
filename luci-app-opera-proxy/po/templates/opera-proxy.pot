@@ -614,6 +614,10 @@ msgid "Uptime"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "Service autostart"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "Start enabled instances on boot"
 msgstr ""
 
