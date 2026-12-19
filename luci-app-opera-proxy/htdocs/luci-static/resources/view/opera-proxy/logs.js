@@ -121,6 +121,10 @@ return L.Class.extend({
             this.applyPending();
         else
             this.showNewEntriesBadge(this._pendingText != null);
+
+        this.refreshLogs();
+        if (this._cmdDetails && this._cmdDetails.open)
+            this.refreshCommand();
     },
 
     showNewEntriesBadge: function(show) {
@@ -251,6 +255,9 @@ return L.Class.extend({
 
         if (!this._pollRegistered) {
             this._poll.add(function() {
+                if (document.hidden || self._logNode.offsetParent === null)
+                    return Promise.resolve();
+
                 var tasks = [ self.refreshLogs() ];
                 if (self._cmdDetails && self._cmdDetails.open)
                     tasks.push(self.refreshCommand());
