@@ -241,6 +241,10 @@ var PING_TIMEOUT_S = 6;
 var PING_MIN_GAP_MS = 7000;
 var PING_COLD_MS = 60000;
 
+var PROC_FIELD_RE = {};
+
+var AUTOSTART_TTL_MS = 60000;
+
 var SERVER_STORE_KEY = 'opera-proxy-server';
 
 var COLORS = {
@@ -430,6 +434,11 @@ return L.Class.extend({
     _last: null,
     _byName: {},
     _busy: false,
+    _refreshPromise: null,
+    _refreshAgain: false,
+    _pingForce: false,
+    _autoValue: false,
+    _autoAt: 0,
     _pollRegistered: false,
     _fastTimer: null,
     _fastStart: 0,
@@ -494,8 +503,11 @@ return L.Class.extend({
         if (!pid)
             return Promise.resolve(null);
 
+        var re = PROC_FIELD_RE[fieldName] ||
+            (PROC_FIELD_RE[fieldName] = new RegExp('^' + fieldName + ':\\s+([0-9]+)\\s+kB$', 'm'));
+
         return L.resolveDefault(this._fs.read_direct('/proc/' + pid + '/status'), '').then(function(txt) {
-            var m = String(txt || '').match(new RegExp('^' + fieldName + ':\\s+([0-9]+)\\s+kB$', 'm'));
+            var m = String(txt || '').match(re);
             return m ? m[1] : null;
         });
     },
@@ -507,19 +519,19 @@ return L.Class.extend({
         });
     },
 
-    fetchProcUptime: function(pid) {
-        if (!pid)
+    fetchSystemUptime: function() {
+        return L.resolveDefault(this._fs.read_direct('/proc/uptime'), '').then(function(txt) {
+            var uptime = parseFloat(String(txt || '').split(/\s+/)[0]);
+            return isNaN(uptime) ? null : uptime;
+        });
+    },
+
+    fetchProcUptime: function(pid, sysUptime) {
+        if (!pid || sysUptime == null || isNaN(sysUptime))
             return Promise.resolve(null);
 
-        return Promise.all([
-            L.resolveDefault(this._fs.read_direct('/proc/uptime'), ''),
-            L.resolveDefault(this._fs.read_direct('/proc/' + pid + '/stat'), '')
-        ]).then(function(res) {
-            var sysUptime = parseFloat(String(res[0] || '').split(/\s+/)[0]);
-            var statTxt = String(res[1] || '');
-
-            if (isNaN(sysUptime))
-                return null;
+        return L.resolveDefault(this._fs.read_direct('/proc/' + pid + '/stat'), '').then(function(statTxt) {
+            statTxt = String(statTxt || '');
 
             var idx = statTxt.lastIndexOf(')');
             if (idx < 0)
@@ -538,10 +550,26 @@ return L.Class.extend({
         });
     },
 
-    fetchAutostartEnabled: function() {
+    fetchAutostartEnabled: function(force) {
+        var self = this;
+
+        if (!force && this._autoAt && (Date.now() - this._autoAt) < AUTOSTART_TTL_MS)
+            return Promise.resolve(this._autoValue);
+
+        return this.readAutostart().then(function(value) {
+            if (value === null)
+                return self._autoValue;
+
+            self._autoValue = value;
+            self._autoAt = Date.now();
+            return value;
+        });
+    },
+
+    readAutostart: function() {
         return L.resolveDefault(this._fs.exec(INIT_SCRIPT, ['enabled']), null)
             .then(function(res) {
-                return !!(res && res.code === 0);
+                return res ? (res.code === 0) : null;
             });
     },
 
@@ -575,7 +603,8 @@ return L.Class.extend({
             L.resolveDefault(this._callServiceList(SERVICE_NAME), {}),
             this.fetchFreeMemory(),
             this.fetchAutostartEnabled(),
-            L.resolveDefault(this._callUciChanges(CFG), [])
+            L.resolveDefault(this._callUciChanges(CFG), []),
+            this.fetchSystemUptime()
         ]).then(function(res) {
             var cfgs = res[0];
             var changes = summarizeChanges(res[4]);
@@ -587,7 +616,7 @@ return L.Class.extend({
 
                 return Promise.all([
                     self.readProcValue(pid, 'VmRSS'),
-                    self.fetchProcUptime(pid)
+                    self.fetchProcUptime(pid, res[5])
                 ]).then(function(r) {
                     return {
                         name:    c.name,
@@ -603,13 +632,11 @@ return L.Class.extend({
                     };
                 });
             })).then(function(instances) {
-                return self.attachServers(instances).then(function() {
-                    return {
-                        instances: instances,
-                        freeMem:   res[2],
-                        autostart: !!res[3]
-                    };
-                });
+                return {
+                    instances: instances,
+                    freeMem:   res[2],
+                    autostart: !!res[3]
+                };
             });
         });
     },
@@ -727,7 +754,7 @@ return L.Class.extend({
     pingTick: function(force) {
         var self = this;
 
-        if (!this._last || !this._root || this._busy || document.hidden)
+        if (!this._last || !this._root || this._busy || !this.isShown())
             return;
 
         var now = Date.now();
@@ -785,13 +812,17 @@ return L.Class.extend({
         return (p.res.err === 'http') ? _('HTTP %d').format(p.res.code) : _('No reply');
     },
 
-    attachServers: function(instances) {
+    applyCachedState: function(instances) {
         var self = this;
 
         instances.forEach(function(i) {
             i.server = self.serverFor(i);
             i.listening = !!i.pid && (self._netstatMissing || !!self._listening[i.name + ':' + self.keyOf(i)]);
         });
+    },
+
+    probeServers: function(instances) {
+        var self = this;
 
         function discover() {
             instances.forEach(function(i) {
@@ -812,18 +843,22 @@ return L.Class.extend({
 
         if (!check.length || this._netstatMissing) {
             discover();
-            return Promise.resolve();
+            return Promise.resolve(false);
         }
 
         return this.readNetstat().then(function(ns) {
+            var changed = false;
+
             check.forEach(function(i) {
                 if (self._netstatMissing || ns.listen[i.pid]) {
                     self._listening[i.name + ':' + self.keyOf(i)] = !self._netstatMissing;
                     i.listening = true;
+                    changed = true;
                 }
             });
 
             discover();
+            return changed;
         });
     },
 
@@ -846,7 +881,9 @@ return L.Class.extend({
 
         this._fastTimer = window.setTimeout(function() {
             self._fastTimer = null;
-            self.refreshStatus();
+
+            if (self.isShown())
+                self.refreshStatus();
         }, 3000);
     },
 
@@ -988,7 +1025,8 @@ return L.Class.extend({
         for (var k = 0; k < cells.length; k++)
             this.fillCell(cells[k]);
 
-        setContent(this._errNode, '');
+        if (this._errNode.textContent !== '')
+            setContent(this._errNode, '');
 
         var counts = { running: 0, stopped: 0, disabled: 0 };
         data.instances.forEach(function(i) { counts[instanceState(i)]++; });
@@ -1000,14 +1038,18 @@ return L.Class.extend({
             parts.push(_('Stopped') + (': %d').format(counts.stopped));
         if (counts.disabled)
             parts.push(_('Disabled') + (': %d').format(counts.disabled));
-        if (formatKBToMB(data.freeMem))
-            parts.push(_('Total Available') + ': ' + formatKBToMB(data.freeMem));
-        this._section.description = parts.join('; ') || ' ';
+        var freeMem = formatKBToMB(data.freeMem);
+        if (freeMem)
+            parts.push(_('Total Available') + ': ' + freeMem);
 
-        var descr = this._mapNode ? this._mapNode.querySelector('.cbi-section-descr') : null;
+        var description = parts.join('; ') || ' ';
+        if (this._section.description !== description) {
+            this._section.description = description;
 
-        if (descr)
-            descr.textContent = this._section.description;
+            var descr = this._mapNode ? this._mapNode.querySelector('.cbi-section-descr') : null;
+            if (descr && descr.textContent !== description)
+                descr.textContent = description;
+        }
 
         var b = this._buttons;
 
@@ -1017,19 +1059,68 @@ return L.Class.extend({
         b.toggleEnabled.checked = this._autostartEnabled;
     },
 
+    isShown: function() {
+        return !document.hidden && !!this._root && this._root.offsetParent !== null;
+    },
+
+    onShow: function() {
+        if (!this.isShown())
+            return;
+
+        this._autoAt = 0;
+        this._pingForce = true;
+        this.refreshStatus();
+    },
+
     refreshStatus: function() {
+        var self = this;
+
         if (!this._root)
             return Promise.resolve();
 
-        return this.fetchRuntime().then(L.bind(function(data) {
+        if (this._refreshPromise) {
+            this._refreshAgain = true;
+            return this._refreshPromise;
+        }
+
+        var request = this.fetchRuntime().then(L.bind(function(data) {
             this._last = data;
+
+            this.applyCachedState(data.instances);
             this.applyData();
-            this.scheduleFastRefresh();
-            this.pingTick(false);
+
+            return L.resolveDefault(this.probeServers(data.instances), false).then(L.bind(function(changed) {
+                if (!this._root || this._last !== data)
+                    return;
+
+                if (changed)
+                    this.applyData();
+
+                this.scheduleFastRefresh();
+
+                var force = this._pingForce;
+                this._pingForce = false;
+                this.pingTick(force);
+            }, this));
         }, this)).catch(L.bind(function(err) {
             setContent(this._errNode, E('div', { 'class': 'alert-message danger' }, E('p', {},
                 _('Status read failed:') + ' ' + ((err && err.message) ? err.message : _('unknown error')))));
         }, this));
+
+        this._refreshPromise = request.then(function() {
+            self._refreshPromise = null;
+
+            if (self._refreshAgain) {
+                self._refreshAgain = false;
+                return self.refreshStatus();
+            }
+        }, function(err) {
+            self._refreshPromise = null;
+            self._refreshAgain = false;
+            throw err;
+        });
+
+        return this._refreshPromise;
     },
 
     setActionState: function(text) {
@@ -1099,8 +1190,14 @@ return L.Class.extend({
             startText = isEnabled ? _('Disabling autostart ...') : _('Enabling autostart ...');
             job = function() {
                 return self._callInitAction(SERVICE_NAME, rcAction).then(function() {
-                    return self.fetchAutostartEnabled();
+                    return self.readAutostart();
                 }).then(function(now) {
+                    if (now === null)
+                        throw new Error(_('Status read failed:') + ' ' + _('unknown error'));
+
+                    self._autoValue = now;
+                    self._autoAt = Date.now();
+
                     if (now !== !isEnabled)
                         throw new Error(_('Operation failed'));
 
@@ -1629,13 +1726,15 @@ return L.Class.extend({
         if (!this._visRegistered) {
             this._visRegistered = true;
             document.addEventListener('visibilitychange', function() {
-                if (!document.hidden && self._root && document.body.contains(self._root))
-                    self.pingTick(true);
+                if (self._root && document.body.contains(self._root))
+                    self.onShow();
             });
         }
 
         if (!this._pollRegistered) {
-            this._poll.add(function() { return self.refreshStatus(); }, 8);
+            this._poll.add(function() {
+                return self.isShown() ? self.refreshStatus() : Promise.resolve();
+            }, 8);
             this._pollRegistered = true;
         }
 
