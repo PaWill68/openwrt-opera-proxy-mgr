@@ -100,7 +100,8 @@ return view.extend({
                 _('Opera Proxy for OpenWrt with LuCI control panel: several named instances, runtime status of each instance, per-instance proxy test and logs.'));
 
             var tabs = self.buildTabs([
-                { title: _('Service'), node: self._service.render(mapNode) },
+                { title: _('Service'), node: self._service.render(mapNode),
+                  onShow: function() { self._service.onShow(); } },
                 { title: _('Logs'),    node: self._logs.render(),
                   onShow: function() { self._logs.onShow(); } }
             ]);
