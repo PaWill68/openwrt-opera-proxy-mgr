@@ -1575,7 +1575,7 @@ return L.Class.extend({
         var autoBox = new _ui.Checkbox(false, { id: 'opera-autostart', value_enabled: '1', value_disabled: '0' }).render();
         var autoInput = autoBox.querySelector('input[type="checkbox"]');
 
-        autoInput.setAttribute('aria-label', _('Start enabled instances on boot'));
+        autoInput.setAttribute('aria-label', _('Service autostart'));
         autoInput.setAttribute('data-opera-action', 'toggle_enabled');
         autoInput.setAttribute('data-opera-inst', '');
 
@@ -1587,8 +1587,11 @@ return L.Class.extend({
 
         var panel = E('div', { 'class': 'cbi-section' }, E('div', { 'class': 'cbi-section-node' },
             E('div', { 'class': 'cbi-value cbi-value-last' }, [
-                E('label', { 'class': 'cbi-value-title', 'for': autoInput.id }, _('Start enabled instances on boot')),
-                E('div', { 'class': 'cbi-value-field' }, autoBox)
+                E('label', { 'class': 'cbi-value-title', 'for': autoInput.id }, _('Service autostart')),
+                E('div', { 'class': 'cbi-value-field' }, [
+                    autoBox,
+                    E('div', { 'class': 'cbi-value-description' }, _('Start enabled instances on boot'))
+                ])
             ])
         ));
 
