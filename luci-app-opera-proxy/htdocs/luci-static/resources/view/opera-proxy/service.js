@@ -239,7 +239,7 @@ var SERVER_WATCH_MAX_S = SERVER_CURL_MAX_S + 5;
 var PING_URL = 'http://connectivitycheck.gstatic.com/generate_204';
 var PING_TIMEOUT_S = 6;
 var PING_MIN_GAP_MS = 7000;
-var PING_COLD_MS = 60000;
+var PING_COLD_MS = 30000;
 
 var PROC_FIELD_RE = {};
 
