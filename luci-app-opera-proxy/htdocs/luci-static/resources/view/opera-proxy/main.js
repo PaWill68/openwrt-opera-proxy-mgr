@@ -7,6 +7,7 @@
 'require uci';
 'require fs';
 'require view.opera-proxy.service';
+'require view.opera-proxy.watchdog';
 'require view.opera-proxy.logs';
 
 function parseVersion(res) {
@@ -17,6 +18,8 @@ function parseVersion(res) {
 
 return view.extend({
     _service: null,
+    _watchdog: null,
+    _maps: null,
     _logs: null,
     _deps: null,
     _version: '',
@@ -36,14 +39,17 @@ return view.extend({
         return Promise.all([
             uci.load('opera-proxy'),
             L.require('view.opera-proxy.service'),
+            L.require('view.opera-proxy.watchdog'),
             L.require('view.opera-proxy.logs'),
             L.resolveDefault(fs.exec('/usr/bin/opera-proxy', ['-version']), null)
         ]).then(function(mods) {
-            self._service = mods[1];
-            self._logs    = mods[2];
-            self._version = parseVersion(mods[3]);
+            self._service  = mods[1];
+            self._watchdog = mods[2];
+            self._logs     = mods[3];
+            self._version  = parseVersion(mods[4]);
 
             self._service.init(self._deps);
+            self._watchdog.init(self._deps);
             self._logs.init(self._deps);
         });
     },
@@ -83,13 +89,20 @@ return view.extend({
 
     render: function() {
         var self = this;
-        var m, s;
+        var m, s, wm;
 
         m = new form.Map('opera-proxy');
         s = m.section(form.GridSection, 'service');
         this._service.register(s);
 
-        return m.render().then(function(mapNode) {
+        wm = new form.Map('opera-proxy');
+        this._watchdog.register(wm);
+
+        this._maps = [ wm, m ];
+
+        return Promise.all([ m.render(), wm.render() ]).then(function(maps) {
+            var mapNode = maps[0];
+
             var title = E('h2', { 'name': 'content' }, [ _('Opera Proxy') ]);
             if (self._version)
                 title.appendChild(E('span', {
@@ -100,9 +113,11 @@ return view.extend({
                 _('Opera Proxy for OpenWrt with LuCI control panel: several named instances, runtime status of each instance, per-instance proxy test and logs.'));
 
             var tabs = self.buildTabs([
-                { title: _('Service'), node: self._service.render(mapNode),
+                { title: _('Service'),  node: self._service.render(mapNode),
                   onShow: function() { self._service.onShow(); } },
-                { title: _('Logs'),    node: self._logs.render(),
+                { title: _('Watchdog'), node: self._watchdog.render(maps[1]),
+                  onShow: function() { self._watchdog.onShow(); } },
+                { title: _('Logs'),     node: self._logs.render(),
                   onShow: function() { self._logs.onShow(); } }
             ]);
 
@@ -112,9 +127,14 @@ return view.extend({
 
     handleSave: function(ev) {
         var self = this;
+        var chain = Promise.resolve();
 
-        return this.super('handleSave', [ev]).then(function(res) {
-            return self._service.refreshStatus().then(function() { return res; });
+        (this._maps || []).forEach(function(map) {
+            chain = chain.then(function() { return map.save(); });
+        });
+
+        return chain.then(function() {
+            return self._service.refreshStatus();
         });
     },
 
