@@ -5,6 +5,11 @@ var BOTTOM_THRESHOLD_PX = 40;
 var CFG = 'opera-proxy';
 var SERVICE_NAME = 'opera-proxy';
 
+var SOURCE_KEY = 'opera-proxy-log-source';
+var SOURCES = [ 'both', 'opera', 'watchdog' ];
+
+var WATCHDOG_RE = /opera-proxy-watchdog/;
+
 function escapeRegExp(s) {
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -24,6 +29,7 @@ return L.Class.extend({
     _callUciGet: null,
 
     _logNode: null,
+    _sourceNode: null,
     _newEntriesBtn: null,
     _pendingText: null,
     _stickToBottom: true,
@@ -31,11 +37,19 @@ return L.Class.extend({
     _cmdDetails: null,
     _cmdNode: null,
     _pollRegistered: false,
+    _source: 'both',
 
     init: function(deps) {
         this._fs   = deps.fs;
         this._poll = deps.poll;
         this._rpc  = deps.rpc;
+
+        try {
+            var saved = window.localStorage.getItem(SOURCE_KEY);
+
+            if (SOURCES.indexOf(saved) >= 0)
+                this._source = saved;
+        } catch (e) { }
 
         this._callServiceList = this._rpc.declare({
             object: 'service',
@@ -87,6 +101,28 @@ return L.Class.extend({
         });
 
         return new RegExp('(?:' + parts.join('|') + ')');
+    },
+
+    matchesSource: function(line) {
+        if (this._source === 'watchdog')
+            return WATCHDOG_RE.test(line);
+        if (this._source === 'opera')
+            return !WATCHDOG_RE.test(line);
+        return true;
+    },
+
+    setSource: function(source) {
+        if (SOURCES.indexOf(source) < 0 || source === this._source)
+            return;
+
+        this._source = source;
+
+        try {
+            window.localStorage.setItem(SOURCE_KEY, source);
+        } catch (e) { }
+
+        this._stickToBottom = true;
+        this.refreshLogs({ force: true });
     },
 
     isScrolledToBottom: function() {
@@ -145,9 +181,11 @@ return L.Class.extend({
 
             return L.resolveDefault(self._fs.exec_direct('/sbin/logread', [], 'text'), '').then(function(output) {
                 var lines = String(output || '').split(/\r?\n/).filter(function(line) {
-                    return filter.test(line);
+                    return filter.test(line) && self.matchesSource(line);
                 });
-                var text = lines.join('\n').trim() || _('No opera-proxy log entries yet');
+                var text = lines.join('\n').trim() || (self._source === 'watchdog'
+                    ? _('No opera-proxy-watchdog log entries yet')
+                    : _('No opera-proxy log entries yet'));
 
                 if (text === self._logNode.value) {
                     self._pendingText = null;
@@ -228,6 +266,30 @@ return L.Class.extend({
                 'border-radius:8px'
         });
 
+        function sourceRadio(value, text, tip) {
+            var input = E('input', {
+                'type': 'radio',
+                'name': 'opera_proxy_log_source',
+                'value': value,
+                'change': function() { self.setSource(value); }
+            });
+
+            input.checked = (self._source === value);
+
+            return E('label', { 'data-tooltip': tip }, [ input, ' ', text ]);
+        }
+
+        this._sourceNode = E('div', { 'style': 'margin:0 0 24px' }, [
+            E('label', {}, _('Show messages from') + ':'), ' ',
+            E('span', {}, [
+                sourceRadio('both', _('both'), _('Messages of opera-proxy and opera-proxy-watchdog')),
+                ' \u00a0 ',
+                sourceRadio('opera', _('opera'), _('Messages of opera-proxy only')),
+                ' \u00a0 ',
+                sourceRadio('watchdog', _('watchdog'), _('Messages of opera-proxy-watchdog only'))
+            ])
+        ]);
+
         this._cmdDetails = E('details', { 'style': 'margin-top:12px' }, [
             E('summary', { 'style': 'cursor:pointer;user-select:none' }, _('Service command line')),
             this._cmdNode
@@ -267,6 +329,7 @@ return L.Class.extend({
         }
 
         return E('div', { 'style': 'width:100%' }, [
+            this._sourceNode,
             E('div', { 'style': 'position:relative' }, [ this._logNode, this._newEntriesBtn ]),
             this._cmdDetails
         ]);
