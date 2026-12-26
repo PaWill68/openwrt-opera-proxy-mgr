@@ -726,8 +726,16 @@ msgid "Direct check URL"
 msgstr "Адрес прямой проверки"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
-msgid "Optional address opened without a proxy; if it cannot be opened, the network is considered down and instances are not restarted (leave empty to skip the check, do not use an address that is blocked for you)"
-msgstr "Необязательный адрес, который открывается без прокси; если он не открывается, считается, что сеть не работает, и экземпляры не перезапускаются (оставьте пустым, чтобы пропустить проверку, не используйте адрес, который у вас заблокирован)"
+msgid "direct_url example"
+msgstr "например: http://api.browser.yandex.ru/generate_204"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Address for a direct Internet check; if it cannot be opened, instances are not restarted;"
+msgstr "Адрес прямой проверки интернета; если не открывается, то экземпляры не перезапускаются;"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Leave empty to skip the check, do not use an address that is blocked for you"
+msgstr "Оставьте пустым, чтобы пропустить проверку, не используйте адрес, который у вас заблокирован"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
 msgid "The watchdog requests an address through the proxy of every enabled instance. An instance that stops answering is restarted. Instances stopped by hand are not touched. Events are written to the system log (see the Logs tab)."
