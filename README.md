@@ -23,6 +23,7 @@
 | Службы | Настройки |
 |---|---|
 | ![Службы](docs/screenshots/service.png) | ![Настройки](docs/screenshots/settings.png) |
+
 | Контроль | Журнал |
 |---|---|
 | ![Контроль](docs/screenshots/watchdog.png) | ![Журнал](docs/screenshots/logs.png) |
