@@ -20,7 +20,9 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 js_syntax() { { echo 'function wrap(_){'; cat "$1"; echo '}'; } > "$tmp/w.js"; node --check "$tmp/w.js" 2>&1; }
 
 echo "== shell"
-sh -n opera-proxy/files/opera-proxy.init && ok "opera-proxy.init: синтаксис" || bad "opera-proxy.init: синтаксис"
+for f in opera-proxy/files/opera-proxy.init opera-proxy/files/opera-proxy-watchdog.init opera-proxy/files/opera-proxy-watchdog.sh; do
+    sh -n "$f" && ok "$(basename "$f"): синтаксис" || bad "$(basename "$f"): синтаксис"
+done
 for f in scripts/*.sh; do bash -n "$f" && ok "$f: синтаксис" || bad "$f: синтаксис"; done
 
 echo "== окончания строк (на роутере нужен LF)"
