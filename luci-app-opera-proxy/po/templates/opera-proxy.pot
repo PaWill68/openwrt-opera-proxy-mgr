@@ -724,7 +724,15 @@ msgid "Direct check URL"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
-msgid "Optional address opened without a proxy; if it cannot be opened, the network is considered down and instances are not restarted (leave empty to skip the check, do not use an address that is blocked for you)"
+msgid "direct_url example"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Address for a direct Internet check; if it cannot be opened, instances are not restarted;"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Leave empty to skip the check, do not use an address that is blocked for you"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
