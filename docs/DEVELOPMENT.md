@@ -6,8 +6,8 @@
 
     .github/workflows/build.yml      сборка и релиз
     docs/                            DEVELOPMENT.md (этот файл), screenshots/ (скриншоты страниц LuCI-приложения)
-    luci-app-opera-proxy/            LuCI-приложение в раскладке luci.mk: htdocs/ (JS: main, service, logs), root/ (меню, ACL), po/ (перевод)
-    opera-proxy/                     пакет: Makefile + files/ (init, config); бинарник кладёт CI в bin/
+    luci-app-opera-proxy/            LuCI-приложение в раскладке luci.mk: htdocs/ (JS: main, common, service, watchdog, logs), root/ (меню, ACL), po/ (перевод)
+    opera-proxy/                     пакет: Makefile + files/ (init, служба watchdog, config); бинарник кладёт CI в bin/
     scripts/                         install.sh, lint.sh, collect-packages.sh, release-notes.sh
     tools/i18n.py                    извлечение строк, слияние с .po, проверка, локальная сборка .lmo
 
@@ -63,6 +63,58 @@
 
 Создайте `luci-app-opera-proxy/po/<код>/opera-proxy.po` с заголовком (`Language:`, `Plural-Forms:` - как в `po/ru/`) и выполните
 `python3 tools/i18n.py all`. `luci.mk` сам соберёт пакет `luci-i18n-opera-proxy-<код>`.
+
+## Общие проверки ввода (common.js)
+
+`view/opera-proxy/common.js` не привязан к приложению: проверки чисел, времени, адресов и списков для форм LuCI. Подключается
+директивой `'require view.opera-proxy.common as common';` (после `'use strict'`) в `service.js` и `watchdog.js`; в другой проект
+файл копируется как есть (подробная инструкция и описание каждой функции в комментарии в начале файла). Новые сообщения
+`_()` из него попадают в `.pot` обычным `python3 tools/i18n.py update`.
+
+## Проверка watchdog на роутере
+
+Файлы: `opera-proxy/files/opera-proxy-watchdog.init` (служба procd `opera-proxy-watchdog`, отдельная от `opera-proxy`, чтобы
+watchdog не попадал в список инстансов) и `opera-proxy/files/opera-proxy-watchdog.sh` (устанавливается как
+`/usr/libexec/opera-proxy-watchdog`). Настройки - секция `config watchdog` (во вкладке "Контроль работы"), состояние - файлы
+`/tmp/opera-proxy-watchdog/<имя>`, события - `logread -e opera-proxy-watchdog`. Чек-лист:
+
+1. **Установка и обновление.** После установки пакета `/etc/init.d/opera-proxy-watchdog enabled && echo yes` (автозапуск
+   должна включить установка пакета; если нет, команда `enable`), `ubus call service list '{"name":"opera-proxy-watchdog"}'` показывает службу (с триггером), пока
+   watchdog выключен, инстансов у неё нет. Старый `/etc/config/opera-proxy` без секции `watchdog` работает как раньше.
+2. **Включение.** Во вкладке "Контроль работы" поставить флажок и нажать "Применить": в списке службы `opera-proxy-watchdog`
+   появился работающий инстанс, `ubus call service list '{"name":"opera-proxy"}'` не содержит лишних инстансов. Снять
+   флажок и применить: инстанс исчез. Сохранение со вкладки Service без правок во вкладке "Контроль работы" лишь добавляет
+   в конфиг пустую секцию с `enabled '0'`.
+3. **Падение.** Включить `americas`, затем шесть раз подряд `kill -9 <pid>` (интервал 7 секунд): после пятого перезапуска
+   инстанс остаётся в `ubus call service list` с `running: false`. Через 10 секунд после этого в логе
+   `instance 'americas': stopped and not restarted by procd, starting`, инстанс работает. Если инстанс не может
+   подключиться и падает снова, следующий запуск не раньше чем через `restart_cooldown` (300 с), а не сразу.
+4. **Зависание.** `kill -STOP <pid>` у работающего инстанса: через `startup_timeout` или после первой успешной проверки
+   (инстанс уже отвечал) в течение примерно 70 секунд запись `no response through the proxy ... restarting`, новый pid.
+5. **Остановка вручную.** `/etc/init.d/opera-proxy stop <имя>`: инстанс остаётся остановленным, watchdog его не оживляет,
+   в логе ничего нет. Инстанс с `enabled '0'` и выключенный в LuCI тоже не оживает.
+6. **Лимит.** Для скорости задать `restart_cooldown 0`, затем три раза подряд повторить пункт 4: после `max_restarts` (3) одна запись `restart limit reached`, перезапусков
+   больше нет; после успешной проверки или освобождения окна watchdog снова работает.
+7. **Сеть.** Задать `direct_url`, отключить WAN (`ifdown wan`): перезапусков нет, одна запись `the network seems to be
+   down`. После `ifup wan` и восстановления прокси watchdog снова работает.
+8. **Перезапуск другого инстанса.** Остановить процесс `americas` до `running: false` и одновременно подвесить `main`
+   (`kill -STOP`): после `restart main` `americas` возвращается в procd (запись `restored after restart`).
+9. **Старт службы.** Сразу после загрузки роутера инстансы получают `startup_timeout` и не перезапускаются, пока поднимаются.
+10. **10 инстансов.** Включить watchdog при 10 включённых инстансах: длительность раунда укладывается в `interval`
+    (`logread -e opera-proxy-watchdog` без пропусков, нагрузка и память в норме).
+11. **LuCI.** Вкладка "Контроль работы": пустые поля показывают значения по умолчанию в подсказке, неверные значения
+    (например, `interval` 3 или `check_url` без `http://`) отклоняются с сообщением, после "Применить" и F5 значения на месте.
+    В `/etc/config/opera-proxy` после первого сохранения ровно одна секция `config watchdog` (формы Service и Watchdog
+    сохраняются по очереди), флажок включает и выключает службу, повторные сохранения новых секций не добавляют.
+    Время принимается в виде `30s`, `1m`, `1m30s`, `4h`; `60`, `1.5s` и `4s` для `interval` отклоняются (предел 5s ... 24h).
+12. **Адрес сервера.** Во второй строке столбца "Состояние" адрес из `netstat` (инстанс без внешнего прокси) совпадает с
+    ответом `curl -s -x http://127.0.0.1:<порт> https://ipv4.icanhazip.com`. У инстанса с опцией `proxy` (например,
+    `socks5://127.0.0.1:1080`) в `netstat` по PID видно только соединение с этим прокси, адрес берётся из ответа. Если запрос
+    не проходит или ответ не является IPv4, остаётся "IP неизвестен". Просмотр `netstat` по PID во время проверки:
+    `PID=$(ubus call service list '{"name":"opera-proxy"}' | jsonfilter -e '@["opera-proxy"].instances.<имя>.pid')`, затем
+    `netstat -tanpW | awk -v p="$PID" '$7 ~ "^"p"/"'`.
+13. **Журнал.** Над журналом радиокнопки "оба / opera / watchdog": при `opera` в журнале нет строк `opera-proxy-watchdog`, при
+    `watchdog` только они, при `оба` все. Выбор переживает перезагрузку страницы (localStorage).
 
 ## Если первая сборка упала
 
