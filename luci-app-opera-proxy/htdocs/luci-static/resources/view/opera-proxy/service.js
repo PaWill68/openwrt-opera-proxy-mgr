@@ -951,7 +951,7 @@ return L.Class.extend({
         if (freeMem)
             parts.push(_('Total Available') + ': ' + freeMem);
 
-        var description = parts.join('; ') || 'В ';
+        var description = parts.join('; ') || ' ';
         if (this._section.description !== description) {
             this._section.description = description;
 
@@ -1144,7 +1144,7 @@ return L.Class.extend({
         s.anonymous = true;
         s.nodescriptions = true;
         s.title = _('Instances');
-        s.description = 'В ';
+        s.description = ' ';
         s.addbtntitle = _('Add instance');
         s.modaltitle = function(section_id) {
             return _('Instance %s').format(section_id);
