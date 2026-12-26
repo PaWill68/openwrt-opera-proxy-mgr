@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 #
-# Пакет opera-proxy: готовый бинарник + init-скрипт (несколько именованных инстансов) + UCI-конфиг.
+# Пакет opera-proxy: готовый бинарник + init-скрипт (несколько именованных инстансов) + UCI-конфиг
+# + служба watchdog (проверка инстансов через прокси и их перезапуск).
 #
 # Бинарник сюда не компилируется: его собирает CI (Go, кросс-компиляция под нужную
 # архитектуру, опционально UPX) и кладёт в opera-proxy/bin/opera-proxy перед запуском
@@ -23,7 +24,7 @@ define Package/opera-proxy
   SUBMENU:=Web Servers/Proxies
   TITLE:=Opera VPN (SurfEasy) HTTP/SOCKS5 proxy client, multiple named instances, procd init script
   URL:=https://github.com/Alexey71/opera-proxy
-  DEPENDS:=+ca-bundle
+  DEPENDS:=+ca-bundle +curl
 endef
 
 define Package/opera-proxy/description
@@ -33,6 +34,9 @@ define Package/opera-proxy/description
   (/etc/init.d/opera-proxy) and the UCI configuration (/etc/config/opera-proxy).
   Every 'service' section of the configuration is a separate procd instance named
   after the section; an instance is started only when its 'enabled' option is set.
+  The optional watchdog service (/etc/init.d/opera-proxy-watchdog, enabled by the
+  'watchdog' section of the configuration) restarts instances that stop answering
+  through their proxy, which needs curl.
   The web interface is provided by the luci-app-opera-proxy package.
 endef
 
@@ -58,6 +62,9 @@ define Package/opera-proxy/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/opera-proxy $(1)/usr/bin/opera-proxy
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./files/opera-proxy.init $(1)/etc/init.d/opera-proxy
+	$(INSTALL_BIN) ./files/opera-proxy-watchdog.init $(1)/etc/init.d/opera-proxy-watchdog
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) ./files/opera-proxy-watchdog.sh $(1)/usr/libexec/opera-proxy-watchdog
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./files/opera-proxy.config $(1)/etc/config/opera-proxy
 endef
