@@ -18,26 +18,47 @@ msgid "Service"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/main.js
+msgid "Watchdog"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/main.js
 msgid "Logs"
 msgstr ""
 
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "Expecting a duration with a unit, e.g. 30s, 1m30s or 4h"
+msgid "Timeout"
 msgstr ""
 
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
+msgid "Expecting an integer from %d to %d"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
 msgid "Expecting an integer greater than 0"
 msgstr ""
 
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
+msgid "Expecting a duration with a unit, e.g. 30s, 1m30s or 4h"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
+msgid "Expecting a duration of whole seconds with a unit, e.g. 30s, 1m30s or 4h"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
+msgid "Expecting a duration from %s to %s"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
 msgid "Expecting a URL starting with http:// or https://"
 msgstr ""
 
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
 msgid "Expecting scheme://[login:password@]host[:port], where scheme is http, https, socks5 or socks5h"
 msgstr ""
 
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
 msgid "Expecting a domain name, e.g. example.com"
 msgstr ""
 
@@ -91,10 +112,6 @@ msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "%d ms"
-msgstr ""
-
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "Timeout"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
@@ -450,6 +467,7 @@ msgid "User agent reported to SurfEasy API"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
 msgid "(default \"%s\")"
 msgstr ""
 
@@ -562,7 +580,7 @@ msgid "Server selection timeout"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "Timeout given for server selection function to produce result (default 1m0s)"
+msgid "Timeout given for server selection function to produce result (default 1m)"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
@@ -586,7 +604,7 @@ msgid "Endpoint refresh interval"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "Login refresh interval (default 4h0m0s)"
+msgid "Login refresh interval (default 4h)"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
@@ -621,6 +639,102 @@ msgstr ""
 msgid "Start enabled instances on boot"
 msgstr ""
 
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Enable watchdog"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Restart instances that stop answering through their proxy and start instances that procd gave up on"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Check interval"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Delay between check rounds (default 1m)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Check timeout"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Time to wait for the answer to one check (default 15s)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Failed checks in a row"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Number of failed checks in a row that counts as a failure of a working instance (default 3)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Retry delay"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Delay between repeated checks after a failed one (default 5s)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Startup timeout"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Time after the start of an instance during which failed checks are ignored; an instance that has not answered a single check by then counts as failed (default 5m)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Restart cooldown"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Minimum time between two automatic restarts of the same instance, 0 turns the pause off (default 5m)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Restart limit"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Maximum number of automatic restarts of one instance within the period below; when it is reached, the instance is left alone until the period frees up (default 3)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Restart limit period"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Period for the restart limit (default 30m)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Check URL"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Address requested through the proxy of every instance, any 2xx or 3xx answer counts as success"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Direct check URL"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "Optional address opened without a proxy; if it cannot be opened, the network is considered down and instances are not restarted (leave empty to skip the check, do not use an address that is blocked for you)"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/watchdog.js
+msgid "The watchdog requests an address through the proxy of every enabled instance. An instance that stops answering is restarted. Instances stopped by hand are not touched. Events are written to the system log (see the Logs tab)."
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "No opera-proxy-watchdog log entries yet"
+msgstr ""
+
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
 msgid "No opera-proxy log entries yet"
 msgstr ""
@@ -647,6 +761,34 @@ msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
 msgid "New entries"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "Show messages from"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "both"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "Messages of opera-proxy and opera-proxy-watchdog"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "opera"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "Messages of opera-proxy only"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "watchdog"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
+msgid "Messages of opera-proxy-watchdog only"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/logs.js
