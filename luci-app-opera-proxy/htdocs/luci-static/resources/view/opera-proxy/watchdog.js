@@ -15,7 +15,7 @@ return L.Class.extend({
     },
 
     register: function(m) {
-        var s, o;
+        var s, o, hint;
 
         m.load = function() {
             return _uci.load(CFG).then(function() {
@@ -109,7 +109,10 @@ return L.Class.extend({
         o.datatype = 'string';
         o.validate = common.validateHttpUrl;
         o.rmempty = true;
-        o.description = _('Optional address opened without a proxy; if it cannot be opened, the network is considered down and instances are not restarted (leave empty to skip the check, do not use an address that is blocked for you)');
+        hint = _('direct_url example');
+        o.description = _('Address for a direct Internet check; if it cannot be opened, instances are not restarted;') + '<br>' +
+            (hint !== 'direct_url example' ? hint + '<br>' : '') +
+            _('Leave empty to skip the check, do not use an address that is blocked for you');
     },
 
     render: function(mapNode) {
