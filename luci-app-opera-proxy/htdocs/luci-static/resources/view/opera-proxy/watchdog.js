@@ -48,33 +48,33 @@ return L.Class.extend({
         o.rmempty = true;
         o.description = _('Delay between check rounds (default 1m)');
 
-        o = s.option(_form.Value, 'timeout', _('Probe timeout'));
+        o = s.option(_form.Value, 'timeout', _('Check timeout'));
         o.datatype = 'string';
         o.validate = common.validateWholeDuration(1, 300);
         o.placeholder = '15s';
         o.rmempty = true;
-        o.description = _('Time to wait for the answer to one probe (default 15s)');
+        o.description = _('Time to wait for the answer to one check (default 15s)');
 
-        o = s.option(_form.Value, 'failures', _('Failed probes in a row'));
+        o = s.option(_form.Value, 'failures', _('Failed checks in a row'));
         o.datatype = 'string';
         o.validate = common.validateIntRange(1, 20);
         o.placeholder = '3';
         o.rmempty = true;
-        o.description = _('Number of failed probes in a row that counts as a failure of a working instance (default 3)');
+        o.description = _('Number of failed checks in a row that counts as a failure of a working instance (default 3)');
 
         o = s.option(_form.Value, 'retry_delay', _('Retry delay'));
         o.datatype = 'string';
         o.validate = common.validateWholeDuration(1, 300);
         o.placeholder = '5s';
         o.rmempty = true;
-        o.description = _('Delay between repeated probes after a failed one (default 5s)');
+        o.description = _('Delay between repeated checks after a failed one (default 5s)');
 
         o = s.option(_form.Value, 'startup_timeout', _('Startup timeout'));
         o.datatype = 'string';
         o.validate = common.validateWholeDuration(10, 3600);
         o.placeholder = '5m';
         o.rmempty = true;
-        o.description = _('Time after the start of an instance during which failed probes are ignored; an instance that has not answered a single probe by then counts as failed (default 5m)');
+        o.description = _('Time after the start of an instance during which failed checks are ignored; an instance that has not answered a single check by then counts as failed (default 5m)');
 
         o = s.option(_form.Value, 'restart_cooldown', _('Restart cooldown'));
         o.datatype = 'string';
