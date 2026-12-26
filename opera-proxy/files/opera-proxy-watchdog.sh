@@ -172,7 +172,7 @@ state_save() {
 cleanup_state() {
     local f n all
 
-    all=" $(instances | tr '\n' ' ') "
+    all=" $ENABLED_LIST "
     for f in "$STATE_DIR"/*; do
         [ -f "$f" ] || continue
         n="${f##*/}"
@@ -386,7 +386,7 @@ check_running() {
 
     if [ -n "$W_DIRECT" ] && ! check_request "" "$W_DIRECT"; then
         if [ "$S_NETDOWN" != 1 ]; then
-            log warn "direct check of $W_DIRECT failed, the network seems to be down: restarts are paused"
+            log warn "direct check of $W_DIRECT failed, the Internet seems to be unavailable: restarts are paused"
         fi
         S_NETDOWN=1
         S_RESULT="network down"
