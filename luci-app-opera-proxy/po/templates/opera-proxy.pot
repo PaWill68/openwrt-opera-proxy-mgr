@@ -26,11 +26,6 @@ msgid "Logs"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "Timeout"
-msgstr ""
-
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
 msgid "Expecting an integer from %d to %d"
 msgstr ""
 
@@ -87,6 +82,14 @@ msgid "The value must not be longer than 255 bytes"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS is only supported in HTTP proxy mode"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS certificate and key must be set together"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "The number of instances is limited to %d"
 msgstr ""
 
@@ -120,6 +123,10 @@ msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "%d ms"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "Timeout"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
@@ -324,6 +331,22 @@ msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "Password required from clients (HTTP Basic or SOCKS5 username/password); disabled when empty, must be set together with -auth-user"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS cert file"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "PEM certificate (chain) for TLS on the local HTTP proxy listener; optional, must be set together with -tls-key and cannot be used with SOCKS5"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS key file"
+msgstr ""
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "PEM private key for TLS on the local HTTP proxy listener; optional, must be set together with -tls-cert and cannot be used with SOCKS5"
 msgstr ""
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
