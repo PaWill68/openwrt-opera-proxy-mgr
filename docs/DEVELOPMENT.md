@@ -79,7 +79,7 @@
 
 Файлы: `opera-proxy/files/opera-proxy-watchdog.init` (служба procd `opera-proxy-watchdog`, отдельная от `opera-proxy`, чтобы
 watchdog не попадал в список инстансов) и `opera-proxy/files/opera-proxy-watchdog.sh` (устанавливается как
-`/usr/libexec/opera-proxy-watchdog`). Настройки - секция `config watchdog` (во вкладке "Контроль работы"), состояние - файлы
+`/usr/libexec/opera-proxy-watchdog`). Настройки - секция `config watchdog` (во вкладке "Контроль"), состояние - файлы
 `/tmp/opera-proxy-watchdog/<имя>`, события - `logread -e opera-proxy-watchdog`. Чек-лист:
 
 1. **Установка и обновление.** После установки пакета `/etc/init.d/opera-proxy-watchdog enabled && echo yes` (автозапуск
