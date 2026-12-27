@@ -569,6 +569,7 @@ return L.Class.extend({
                         country: c.country,
                         user:    c.user,
                         password: c.password,
+                        tls:     c.tls,
                         pid:     pid,
                         future:  futureState({ name: c.name, enabled: c.enabled, pid: pid }, changes),
                         vmrss:   r[0],
