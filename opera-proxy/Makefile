@@ -69,4 +69,10 @@ define Package/opera-proxy/install
 	$(INSTALL_CONF) ./files/opera-proxy.config $(1)/etc/config/opera-proxy
 endef
 
+define Package/opera-proxy/postinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] || [ ! -x /etc/init.d/opera-proxy-watchdog ] || /etc/init.d/opera-proxy-watchdog enable
+exit 0
+endef
+
 $(eval $(call BuildPackage,opera-proxy))
