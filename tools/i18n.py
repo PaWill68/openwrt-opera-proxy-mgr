@@ -3,7 +3,7 @@
 
 Раскладка репозитория:
 
-    luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/*.js   исходники с _('...')
+    luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/*.js    исходники с _('...')
     luci-app-opera-proxy/po/templates/opera-proxy.pot                          шаблон (генерируется)
     luci-app-opera-proxy/po/<lang>/opera-proxy.po                              переводы (правите вы)
     dist/i18n/opera-proxy.<lang>.lmo                                           локальная сборка (не в git)
@@ -30,7 +30,7 @@ JS_DIR = os.path.join(APP_DIR, 'htdocs', 'luci-static', 'resources', 'view', 'op
 PO_DIR = os.path.join(APP_DIR, 'po')
 POT = os.path.join(PO_DIR, 'templates', DOMAIN + '.pot')
 LMO_DIR = os.path.join(ROOT, 'dist', 'i18n')
-JS_ORDER = ['main.js', 'service.js', 'logs.js']   # порядок строк в .pot
+JS_ORDER = ['main.js', 'common.js', 'service.js', 'watchdog.js', 'logs.js']   # порядок строк в .pot
 
 # --------------------------------------------------------------------------
 # 1. Извлечение строк из JS

@@ -1,10 +1,11 @@
 'use strict';
+'require view.opera-proxy.common as common';
 
 var CFG = 'opera-proxy';
 
 var MAX_INSTANCES = 10;
 
-var DEFAULT_BIND = '127.0.0.1:18080';
+var DEFAULT_BIND = '0.0.0.0:18080';
 
 var _uci = null;
 var _ui = null;
@@ -13,117 +14,15 @@ function isTrue(v) {
     return (/^(?:1|on|true|yes)$/).test(String(v == null ? '' : v));
 }
 
-var DURATION_RE = /^(0|(?:(?:\d+(?:\.\d*)?|\.\d+)(?:ns|us|\u00b5s|\u03bcs|ms|s|m|h))+)$/;
-
-function validateDuration(section_id, value) {
-    if (value === '' || value == null || DURATION_RE.test(value))
-        return true;
-    return _('Expecting a duration with a unit, e.g. 30s, 1m30s or 4h');
-}
-
-function validatePositiveInt(section_id, value) {
-    if (value === '' || value == null || /^[1-9]\d*$/.test(value))
-        return true;
-    return _('Expecting an integer greater than 0');
-}
-
-var HTTP_URL_RE = /^https?:\/\/[^\s\/?#]+(?:[\/?#]\S*)?$/;
-
-function validateHttpUrl(section_id, value) {
-    if (value === '' || value == null || HTTP_URL_RE.test(value))
-        return true;
-    return _('Expecting a URL starting with http:// or https://');
-}
-
-function isValidHost(host) {
-    if (host.charAt(0) === '[')
-        return (/^\[[0-9A-Fa-f:.]+\]$/).test(host);
-
-    if (/^[0-9.]+$/.test(host)) {
-        var p = host.split('.');
-        return p.length === 4 && p.every(function(x) {
-            return (/^\d{1,3}$/).test(x) && +x <= 255;
-        });
-    }
-
-    return host.length <= 253 &&
-        /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(host);
-}
-
-function isValidPort(port) {
-    return (/^\d{1,5}$/).test(port) && +port >= 1 && +port <= 65535;
-}
-
-function isValidProxyUrl(v) {
-    var m = /^(?:https?|socks5h?):\/\/([^\/?#\s]+)(?:[\/?#]\S*)?$/.exec(v);
-    if (!m)
-        return false;
-
-    var authority = m[1];
-    var at = authority.lastIndexOf('@');
-    var hostport = at >= 0 ? authority.slice(at + 1) : authority;
-    var host, port = null;
-
-    if (hostport.charAt(0) === '[') {
-        var end = hostport.indexOf(']');
-        if (end < 0)
-            return false;
-        host = hostport.slice(0, end + 1);
-        var rest = hostport.slice(end + 1);
-        if (rest !== '') {
-            if (rest.charAt(0) !== ':')
-                return false;
-            port = rest.slice(1);
-        }
-    } else {
-        var parts = hostport.split(':');
-        if (parts.length > 2)
-            return false;
-        host = parts[0];
-        if (parts.length === 2)
-            port = parts[1];
-    }
-
-    return isValidHost(host) && (port === null || isValidPort(port));
-}
-
-function validateProxyUrl(section_id, value) {
-    if (value === '' || value == null || isValidProxyUrl(value))
-        return true;
-    return _('Expecting scheme://[login:password@]host[:port], where scheme is http, https, socks5 or socks5h');
-}
-
-function validateDomainName(section_id, value) {
-    if (value === '' || value == null)
-        return true;
-
-    var ok = value.length <= 253 &&
-        /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59})$/.test(value);
-
-    return ok ? true : _('Expecting a domain name, e.g. example.com');
-}
-
-function eachItem(value, check) {
-    var items = Array.isArray(value) ? value : [ value ];
-    for (var i = 0; i < items.length; i++) {
-        var v = items[i];
-        if (v === '' || v == null)
-            continue;
-        if (!check(String(v)))
-            return false;
-    }
-    return true;
-}
-
 function validateBootstrapDns(section_id, value) {
-    var ok = eachItem(value, function(v) {
+    var ok = common.eachItem(value, function(v) {
         return (/^(?:dns|https|tls|tcp):\/\/[^\s,"]+$/).test(v);
     });
     return ok ? true : _('Each entry must start with dns://, https://, tls:// or tcp:// and contain no spaces or commas');
 }
 
 function validateBypassPattern(section_id, value) {
-    var ok = eachItem(value, function(v) {
+    var ok = common.eachItem(value, function(v) {
         return (/^[^\s,"]+$/).test(v);
     });
     return ok ? true : _('Each pattern must not contain spaces, commas or quotes');
@@ -204,6 +103,30 @@ function validateEnabledFlag(section_id, value) {
     return _('Cannot enable: bind address %s is already used by the enabled instance "%s"').format(bind || DEFAULT_BIND, owner);
 }
 
+function validateAuthValue(value, other) {
+    if (!value)
+        return true;
+
+    if (!other)
+        return _('User name and password must be set together');
+
+    if (new TextEncoder().encode(value).length > 255)
+        return _('The value must not be longer than 255 bytes');
+
+    return true;
+}
+
+function curlProxyArgs(inst) {
+    var addr = testAddress(inst.bind);
+
+    var args = inst.mode === 'SOCKS5' ? [ '--socks5-hostname', addr ] : [ '--proxy', 'http://' + addr ];
+
+    if (inst.user && inst.password)
+        args.push('--proxy-user', inst.user + ':' + inst.password);
+
+    return args;
+}
+
 var UCI_NAME_RE = /^[A-Za-z0-9_]+$/;
 
 function addNameState(name) {
@@ -234,6 +157,7 @@ var SERVER_SNAP_FAST_S = 10;
 var SERVER_CURL_MAX_S = 15;
 
 var SERVER_PROBE_URL = 'https://ipv4.icanhazip.com';
+var IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 var SERVER_WATCH_MAX_S = SERVER_CURL_MAX_S + 5;
 
 var PING_URL = 'http://connectivitycheck.gstatic.com/generate_204';
@@ -253,7 +177,6 @@ var COLORS = {
     gray:   '#6b7280',
     orange: '#d97706'
 };
-
 
 function formatKBToMB(kb) {
     var n = parseInt(kb, 10);
@@ -589,7 +512,9 @@ return L.Class.extend({
                     enabled: isTrue(sec.enabled),
                     bind:    sec.bind_address || DEFAULT_BIND,
                     mode:    isTrue(sec.socks_mode) ? 'SOCKS5' : 'HTTP',
-                    country: sec.country || 'EU'
+                    country: sec.country || 'EU',
+                    user:    sec.auth_user || '',
+                    password: sec.auth_password || ''
                 };
             });
         });
@@ -624,6 +549,8 @@ return L.Class.extend({
                         bind:    c.bind,
                         mode:    c.mode,
                         country: c.country,
+                        user:    c.user,
+                        password: c.password,
                         pid:     pid,
                         future:  futureState({ name: c.name, enabled: c.enabled, pid: pid }, changes),
                         vmrss:   r[0],
@@ -667,14 +594,13 @@ return L.Class.extend({
 
         try {
             window.localStorage.setItem(SERVER_STORE_KEY, JSON.stringify(this._servers));
-        } catch (e) {  }
+        } catch (e) { }
     },
 
     discoverServer: function(inst) {
         var self = this;
-        var addr = testAddress(inst.bind);
-        var args = ['--silent', '--output', '/dev/null', '--write-out', '%{http_code} %{time_total}s', '--max-time', String(SERVER_CURL_MAX_S)]
-            .concat(inst.mode === 'SOCKS5' ? ['--socks5-hostname', addr] : ['--proxy', 'http://' + addr], [SERVER_PROBE_URL]);
+        var args = ['--silent', '--max-time', String(SERVER_CURL_MAX_S)]
+            .concat(curlProxyArgs(inst), [SERVER_PROBE_URL]);
 
         return this.readNetstat().then(function(ns0) {
             if (!ns0.listen[inst.pid])
@@ -684,6 +610,7 @@ return L.Class.extend({
             serverConns(ns0, inst.pid).forEach(function(c) { before[connKey(c)] = true; });
 
             var curlDone = false;
+            var reply = null;
             var started = Date.now();
 
             function snapDelay(elapsed) {
@@ -692,7 +619,10 @@ return L.Class.extend({
                 return elapsed < SERVER_SNAP_FAST_S ? SERVER_SNAP_MS : SERVER_SNAP_SLOW_MS;
             }
 
-            self._fs.exec('/usr/bin/curl', args).then(function() {
+            self._fs.exec('/usr/bin/curl', args).then(function(res) {
+                var ip = String((res && res.stdout) || '').trim();
+
+                reply = IPV4_RE.test(ip) ? ip : null;
                 curlDone = true;
             }, function() {
                 curlDone = true;
@@ -716,8 +646,13 @@ return L.Class.extend({
                         return self.refreshStatus();
                     }
 
-                    if (last || elapsed > SERVER_WATCH_MAX_S)
-                        return;
+                    if (last || elapsed > SERVER_WATCH_MAX_S) {
+                        if (!reply)
+                            return;
+
+                        self.rememberServer(inst, reply);
+                        return self.refreshStatus();
+                    }
 
                     return self.delay(snapDelay(elapsed)).then(snap);
                 });
@@ -728,9 +663,8 @@ return L.Class.extend({
     },
 
     pingInstance: function(inst, warm) {
-        var addr = testAddress(inst.bind);
         var args = ['--silent', '--output', '/dev/null', '--write-out', '%{http_code} %{time_total}\n', '--max-time', String(PING_TIMEOUT_S)]
-            .concat(inst.mode === 'SOCKS5' ? ['--socks5-hostname', addr] : ['--proxy', 'http://' + addr], warm ? [PING_URL, PING_URL] : [PING_URL]);
+            .concat(curlProxyArgs(inst), warm ? [PING_URL, PING_URL] : [PING_URL]);
 
         return this._fs.exec('/usr/bin/curl', args).then(function(res) {
             var lines = String((res && res.stdout) || '').trim().split('\n');
@@ -1168,9 +1102,7 @@ return L.Class.extend({
 
             var addr = testAddress(c.bind);
             var url = 'http://ipv4.icanhazip.com';
-            var args = (c.mode === 'SOCKS5')
-                ? ['--silent', '--show-error', '--max-time', '15', '--socks5-hostname', addr, url]
-                : ['--silent', '--show-error', '--max-time', '15', '--proxy', 'http://' + addr, url];
+            var args = ['--silent', '--show-error', '--max-time', '15'].concat(curlProxyArgs(c), [url]);
 
             startText = _('Testing proxy of instance %s via %s %s ...').format(inst, c.mode, addr);
             job = function() {
@@ -1383,7 +1315,11 @@ return L.Class.extend({
 
                 return E('div', {}, [
                     E('div', {}, bind),
-                    E('div', {}, [ E('span', { 'class': 'opera-mode' }, mode), E('span', {}, country) ])
+                    E('div', {}, [
+                        E('span', { 'class': 'opera-mode' }, mode),
+                        E('span', { 'class': 'opera-country' }, country),
+                        E('span', {}, _uci.get(CFG, section_id, 'auth_user') ? 'A' : '')
+                    ])
                 ]);
             }
         });
@@ -1428,9 +1364,9 @@ return L.Class.extend({
         o = taboption('general', form.Value, 'bind_address', _('Bind address'));
         o.datatype = 'hostport';
         o.validate = validateBindUnique;
-        o.placeholder = '127.0.0.1:18080';
+        o.placeholder = DEFAULT_BIND;
         o.rmempty = true;
-        o.description = _('Proxy listen address (default "127.0.0.1:18080")');
+        o.description = _('Proxy listen address (default "0.0.0.0:18080")');
 
         o = taboption('general', form.ListValue, 'socks_mode', _('Proxy mode'));
         o.value('', _('HTTP'));
@@ -1438,6 +1374,34 @@ return L.Class.extend({
         o.optional = true;
         o.rmempty = true;
         o.description = _('Proxy server mode (default "HTTP")');
+
+        var authChanged = function(other) {
+            return function(ev, section_id) {
+                var el = this.section.getUIElement(section_id, other);
+
+                if (el)
+                    el.triggerValidation();
+            };
+        };
+
+        o = taboption('general', form.Value, 'auth_user', _('Auth user'));
+        o.rmempty = true;
+        o.validate = function(section_id, value) {
+            if (value && value.indexOf(':') >= 0)
+                return _('The user name must not contain a colon');
+
+            return validateAuthValue(value, this.section.formvalue(section_id, 'auth_password'));
+        };
+        o.onchange = authChanged('auth_password');
+        o.description = _('Username required from clients (HTTP Basic or SOCKS5 username/password); disabled when empty, must be set together with -auth-password');
+
+        o = taboption('general', form.Value, 'auth_password', _('Auth password'));
+        o.rmempty = true;
+        o.validate = function(section_id, value) {
+            return validateAuthValue(value, this.section.formvalue(section_id, 'auth_user'));
+        };
+        o.onchange = authChanged('auth_user');
+        o.description = _('Password required from clients (HTTP Basic or SOCKS5 username/password); disabled when empty, must be set together with -auth-user');
 
         o = taboption('general', form.ListValue, 'country', _('Country'));
         o.value('EU', _('EU - Europe'));
@@ -1463,7 +1427,7 @@ return L.Class.extend({
 
         o = taboption('general', form.Value, 'fake_sni', _('Fake SNI'));
         o.datatype = 'string';
-        o.validate = validateDomainName;
+        o.validate = common.validateDomainName;
         o.rmempty = true;
         o.description = _('Domain name to use as SNI in outbound TLS and tunneled TLS ClientHello where possible');
 
@@ -1475,13 +1439,13 @@ return L.Class.extend({
 
         o = taboption('general', form.Value, 'init_retry_interval', _('Init retry interval'));
         o.datatype = 'string';
-        o.validate = validateDuration;
+        o.validate = common.validateDuration;
         o.placeholder = '5s';
         o.rmempty = true;
         o.description = _('Delay between initialization retries (default 5s)');
 
         o = taboption('general', form.Value, 'discover_repeat', _('Discover repeat'));
-        o.validate = validatePositiveInt;
+        o.validate = common.validatePositiveInt;
         o.datatype = 'uinteger';
         o.placeholder = '1';
         o.rmempty = true;
@@ -1542,7 +1506,7 @@ return L.Class.extend({
             _('(default "%s")').format(UA);
 
         o = taboption('api', form.Value, 'api_proxy', _('API proxy'));
-        o.validate = validateProxyUrl;
+        o.validate = common.validateProxyUrl;
         o.datatype = 'string';
         o.placeholder = 'socks5://127.0.0.1:1080';
         o.rmempty = true;
@@ -1557,7 +1521,7 @@ return L.Class.extend({
             _('Proxies are tried in order until init/discover succeeds');
 
         o = taboption('api', form.Value, 'api_proxy_list_url', _('API proxy list URL'));
-        o.validate = validateHttpUrl;
+        o.validate = common.validateHttpUrl;
         o.datatype = 'string';
         o.placeholder = 'https://example.com/proxies.txt';
         o.rmempty = true;
@@ -1565,14 +1529,14 @@ return L.Class.extend({
             _('Falls back to the candidates file above if download fails');
 
         o = taboption('api', form.Value, 'api_proxy_parallel', _('API proxy parallel tests'));
-        o.validate = validatePositiveInt;
+        o.validate = common.validatePositiveInt;
         o.datatype = 'uinteger';
         o.placeholder = '15';
         o.rmempty = true;
         o.description = _('Number of API proxy candidates tested in parallel when the candidates file is used (default 15)');
 
         o = taboption('proxy', form.Value, 'proxy', _('Upstream proxy'));
-        o.validate = validateProxyUrl;
+        o.validate = common.validateProxyUrl;
         o.datatype = 'string';
         o.placeholder = 'socks5://127.0.0.1:1080';
         o.rmempty = true;
@@ -1609,10 +1573,10 @@ return L.Class.extend({
 
         o = taboption('server', form.Value, 'server_selection_timeout', _('Server selection timeout'));
         o.datatype = 'string';
-        o.validate = validateDuration;
-        o.placeholder = '1m0s';
+        o.validate = common.validateDuration;
+        o.placeholder = '1m';
         o.rmempty = true;
-        o.description = _('Timeout given for server selection function to produce result (default 1m0s)');
+        o.description = _('Timeout given for server selection function to produce result (default 1m)');
 
         o = taboption('server', form.Value, 'server_selection_dl_limit', _('Server selection download limit'));
         o.datatype = 'uinteger';
@@ -1622,7 +1586,7 @@ return L.Class.extend({
 
         var TURL = 'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js';
         o = taboption('server', form.Value, 'server_selection_test_url', _('Server selection test URL'));
-        o.validate = validateHttpUrl;
+        o.validate = common.validateHttpUrl;
         o.datatype = 'string';
         o.placeholder = TURL;
         o.rmempty = true;
@@ -1631,21 +1595,21 @@ return L.Class.extend({
 
         o = taboption('server', form.Value, 'refresh', _('Endpoint refresh interval'));
         o.datatype = 'string';
-        o.validate = validateDuration;
-        o.placeholder = '4h0m0s';
+        o.validate = common.validateDuration;
+        o.placeholder = '4h';
         o.rmempty = true;
-        o.description = _('Login refresh interval (default 4h0m0s)');
+        o.description = _('Login refresh interval (default 4h)');
 
         o = taboption('server', form.Value, 'refresh_retry', _('Refresh retry interval'));
         o.datatype = 'string';
-        o.validate = validateDuration;
+        o.validate = common.validateDuration;
         o.placeholder = '5s';
         o.rmempty = true;
         o.description = _('Login refresh retry interval (default 5s)');
 
         o = taboption('server', form.Value, 'timeout', _('Request timeout'));
         o.datatype = 'string';
-        o.validate = validateDuration;
+        o.validate = common.validateDuration;
         o.placeholder = '30s';
         o.rmempty = true;
         o.description = _('Timeout for network operations (default 30s)');
@@ -1698,6 +1662,7 @@ return L.Class.extend({
                                     'grid-template-columns: auto auto; ' +
                                     'grid-template-rows: auto auto; ' +
                                     'grid-auto-flow: column; gap: 4px; }' +
+            '.opera-svc .opera-country { display: inline-block; min-width: 4.5ch; }' +
             '.opera-svc .opera-mode { display: inline-block; min-width: 8.5ch; }' +
             '.opera-svc .opera-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }';
 

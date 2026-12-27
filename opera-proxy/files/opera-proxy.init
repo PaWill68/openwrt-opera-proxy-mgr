@@ -31,7 +31,8 @@ PROG="/usr/bin/opera-proxy"
 CFG="opera-proxy"
 
 # Адрес, который бинарник слушает без -bind-address.
-DEFAULT_BIND="127.0.0.1:18080"
+DEFAULT_BIND="0.0.0.0:18080"
+
 
 _sec=""
 _target=""
@@ -107,7 +108,7 @@ _is_running() {
 }
 
 _start_instance() {
-    local name="$1" enabled bind owner socks_mode
+    local name="$1" enabled bind owner socks_mode auth_user auth_password
 
     _sec="$name"
 
@@ -127,6 +128,24 @@ _start_instance() {
     config_get bind "$name" bind_address ''
     [ -n "$bind" ] || bind="$DEFAULT_BIND"
 
+    # Бинарник требует оба значения сразу. Неполная пара - инстанс не запускаем,
+    # чтобы не открыть прокси без пароля
+    config_get auth_user "$name" auth_user ''
+    config_get auth_password "$name" auth_password ''
+    if { [ -n "$auth_user" ] && [ -z "$auth_password" ]; } || \
+       { [ -z "$auth_user" ] && [ -n "$auth_password" ]; }; then
+        logger -t "$SERVICE_NAME" -p daemon.err \
+            "instance '$name' skipped: auth_user and auth_password must be set together"
+        return 0
+    fi
+    case "$auth_user" in
+        *:*)
+            logger -t "$SERVICE_NAME" -p daemon.err \
+                "instance '$name' skipped: auth_user must not contain ':'"
+            return 0
+            ;;
+    esac
+
     owner="$(_bind_conflict "$bind")"
     if [ -n "$owner" ]; then
         logger -t "$SERVICE_NAME" -p daemon.err \
@@ -142,6 +161,8 @@ _start_instance() {
     config_get socks_mode "$name" socks_mode ''
     _is_true "$socks_mode" && procd_append_param command -socks-mode
     _opt bind_address               -bind-address
+    _opt auth_user                  -auth-user
+    _opt auth_password              -auth-password
     _opt country                    -country
     _list_opt bootstrap_dns         -bootstrap-dns
     _opt cafile                     -cafile

@@ -14,13 +14,15 @@
 #   PROXY=127.0.0.1:18085 sh /tmp/conn-life.sh
 # Переменные:
 #   PROXY   адрес HTTP-прокси инстанса                (127.0.0.1:18080)
+#   PROXY_AUTH  "пользователь:пароль", если у инстанса задана аутентификация
 #   URL     адрес для запроса, ответ 2xx/3xx          (http://connectivitycheck.gstatic.com/generate_204)
 #   GAPS    паузы простоя, секунды, по возрастанию    (5 10 15 20 ...)
 #   REPEAT  сколько раз повторить каждую паузу        (2)
 #   FULL    1 - не останавливаться на первой "холодной" паузе (0)
 #   MAXTIME таймаут одного запроса, секунды           (10)
 
-PROXY="${PROXY:-127.0.0.1:18085}"
+PROXY="${PROXY:-127.0.0.1:18080}"
+PROXY_AUTH="${PROXY_AUTH:-}"
 URL="${URL:-http://connectivitycheck.gstatic.com/generate_204}"
 GAPS="${GAPS:-5 10 15 20 25 30 35 40 45 50 55 60 90 120 180}"
 REPEAT="${REPEAT:-2}"
@@ -30,7 +32,7 @@ MAXTIME="${MAXTIME:-10}"
 # Один запрос через прокси: печатает время в миллисекундах или ERR.
 req() {
     out=$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' --max-time "$MAXTIME" \
-        --proxy "http://$PROXY" "$URL" 2>/dev/null) || { echo ERR; return; }
+        ${PROXY_AUTH:+--proxy-user "$PROXY_AUTH"} --proxy "http://$PROXY" "$URL" 2>/dev/null) || { echo ERR; return; }
 
     case "$out" in
         2* | 3*) ;;
@@ -125,7 +127,7 @@ if [ -n "$found" ]; then
     # PING_COLD_MS в service.js: после какой паузы замер снова делают двойным запросом.
     # Берём около 70% от последней паузы, при которой соединение ещё было живо.
     if [ "$foundprev" -gt 0 ]; then
-        echo "Для PING_COLD_MS подойдёт около $((foundprev * 700)) мс (сейчас в коде 60000)."
+        echo "Для PING_COLD_MS подойдёт около $((foundprev * 700)) мс (сейчас в коде 30000)."
     else
         echo "Уже при паузе $found с соединение закрыто: уменьшите PING_COLD_MS до нескольких секунд или всегда делайте двойной запрос."
     fi

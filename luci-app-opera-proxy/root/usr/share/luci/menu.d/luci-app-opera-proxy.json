@@ -6,7 +6,9 @@
       "type": "view",
       "path": "opera-proxy/main",
       "require": [
+        "view.opera-proxy.common",
         "view.opera-proxy.service",
+        "view.opera-proxy.watchdog",
         "view.opera-proxy.logs"
       ]
     },
