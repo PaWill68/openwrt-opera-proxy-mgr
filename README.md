@@ -72,35 +72,36 @@
   Менеджер пакетов: opkg (.ipk), архитектура пакетов: aarch64_cortex-a53
     % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                    Dload  Upload  Total   Spent   Left   Speed
-  100  33872   0  33872   0      0  32617      0           00:01              0
+  100  33872   0  33872   0      0  46433      0                              0
   Контрольные суммы: загружен SHA256SUMS
-  Загрузка: opera-proxy_1.33.0-r1_aarch64_cortex-a53.ipk
+  Загрузка: opera-proxy_1.34.0-r1_aarch64_cortex-a53.ipk
     % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                    Dload  Upload  Total   Spent   Left   Speed
     0      0   0      0   0      0      0      0                              0
-  100  3.05M 100  3.05M   0      0  1.47M      0   00:02   00:02              0
-  Загрузка: luci-app-opera-proxy_1.33.0-r1_all.ipk
+  100  3.05M 100  3.05M   0      0 653.0k      0   00:04   00:04         767.4k
+  Загрузка: luci-app-opera-proxy_1.34.0-r1_all.ipk
     % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                    Dload  Upload  Total   Spent   Left   Speed
     0      0   0      0   0      0      0      0                              0
-  100  16502 100  16502   0      0  12037      0   00:01   00:01              0
-  Загрузка: luci-i18n-opera-proxy-ru_1.33.0-r1_all.ipk
+  100  19716 100  19716   0      0  25057      0                              0
+  Загрузка: luci-i18n-opera-proxy-ru_1.34.0-r1_all.ipk
     % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                    Dload  Upload  Total   Spent   Left   Speed
     0      0   0      0   0      0      0      0                              0
-  100   5255 100   5255   0      0   3808      0   00:01   00:01              0
+  100   6780 100   6780   0      0   8781      0                              0
   Установка (opkg)...
-  Installing opera-proxy (1.33.0-r1) to root...
-  Installing luci-app-opera-proxy (1.33.0-r1) to root...
-  Installing luci-i18n-opera-proxy-ru (1.33.0-r1) to root...
+  Installing opera-proxy (1.34.0-r1) to root...
+  Installing luci-app-opera-proxy (1.34.0-r1) to root...
+  Installing luci-i18n-opera-proxy-ru (1.34.0-r1) to root...
   Configuring opera-proxy.
   Configuring luci-app-opera-proxy.
   Configuring luci-i18n-opera-proxy-ru.
-
-  Готово: opera-proxy v1.33.0 (aarch64_cortex-a53) установлен.
+  
+  Готово: opera-proxy v1.34.0 (aarch64_cortex-a53) установлен.
   Веб-интерфейс: LuCI -> Службы -> Opera Proxy (при необходимости обновите страницу через Ctrl+F5).
   Статус службы: /etc/init.d/opera-proxy status
   root@router:~#
+
   ```
 
   OpenWRT 25.12.x:
