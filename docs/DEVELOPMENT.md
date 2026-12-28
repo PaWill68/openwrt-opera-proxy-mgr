@@ -27,15 +27,15 @@
 
 Тег `vX.Y.Z` (X.Y.Z - версия upstream) или `vX.Y.Z-N` (N - ревизия пакета, если меняли только наш код):
 
-    git tag v1.34.0
-    git push origin v1.34.0
+    git tag v1.35.0
+    git push origin v1.35.0
 
 Либо вручную: **Actions → Build packages → Run workflow** (можно указать версию upstream, ревизию, режим UPX и
 нужно ли публиковать релиз; без публикации пакеты остаются артефактами запуска).
 
 ## Разработка
 
-Минимальная версия opera-proxy - 1.34.0: в ней появились `-auth-user` и `-auth-password`, а `-bind-address` по умолчанию
+Минимальная версия opera-proxy - 1.35.0: в ней появились `-tls-sert` и `-tls-key`, а `-bind-address` по умолчанию
 стал `0.0.0.0:18080`. Это значение повторено в `DEFAULT_BIND` (init, watchdog, `service.js`), при смене в upstream меняйте все три.
 
     bash scripts/lint.sh                  # все проверки (нужны bash, python3, node; для jsmin - cc и интернет)
