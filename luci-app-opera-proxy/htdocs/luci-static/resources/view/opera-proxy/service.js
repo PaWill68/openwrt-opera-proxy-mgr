@@ -116,10 +116,27 @@ function validateAuthValue(value, other) {
     return true;
 }
 
+function validateTLSValue(value, other, socksMode) {
+    if (!value && !other)
+        return true;
+
+    if (isTrue(socksMode))
+        return _('TLS is only supported in HTTP proxy mode');
+
+    if (!value || !other)
+        return _('TLS certificate and key must be set together');
+
+    return true;
+}
+
 function curlProxyArgs(inst) {
     var addr = testAddress(inst.bind);
+    var tls = !!inst.tls;
 
-    var args = inst.mode === 'SOCKS5' ? [ '--socks5-hostname', addr ] : [ '--proxy', 'http://' + addr ];
+    var args = inst.mode === 'SOCKS5' ? [ '--socks5-hostname', addr ] : [ '--proxy', (tls ? 'https://' : 'http://') + addr ];
+
+    if (tls)
+        args.push('--proxy-insecure');
 
     if (inst.user && inst.password)
         args.push('--proxy-user', inst.user + ':' + inst.password);
@@ -514,7 +531,8 @@ return L.Class.extend({
                     mode:    isTrue(sec.socks_mode) ? 'SOCKS5' : 'HTTP',
                     country: sec.country || 'EU',
                     user:    sec.auth_user || '',
-                    password: sec.auth_password || ''
+                    password: sec.auth_password || '',
+                    tls:     !!(sec.tls_cert && sec.tls_key)
                 };
             });
         });
@@ -551,6 +569,7 @@ return L.Class.extend({
                         country: c.country,
                         user:    c.user,
                         password: c.password,
+                        tls:     c.tls,
                         pid:     pid,
                         future:  futureState({ name: c.name, enabled: c.enabled, pid: pid }, changes),
                         vmrss:   r[0],
@@ -1373,6 +1392,14 @@ return L.Class.extend({
         o.value('1', _('SOCKS5'));
         o.optional = true;
         o.rmempty = true;
+        o.onchange = function(ev, section_id) {
+            var self = this;
+            [ 'tls_cert', 'tls_key' ].forEach(function(name) {
+                var el = self.section.getUIElement(section_id, name);
+                if (el)
+                    el.triggerValidation();
+            });
+        };
         o.description = _('Proxy server mode (default "HTTP")');
 
         var authChanged = function(other) {
@@ -1402,6 +1429,22 @@ return L.Class.extend({
         };
         o.onchange = authChanged('auth_user');
         o.description = _('Password required from clients (HTTP Basic or SOCKS5 username/password); disabled when empty, must be set together with -auth-user');
+
+        o = taboption('general', form.Value, 'tls_cert', _('TLS cert file'));
+        o.rmempty = true;
+        o.validate = function(section_id, value) {
+            return validateTLSValue(value, this.section.formvalue(section_id, 'tls_key'), this.section.formvalue(section_id, 'socks_mode'));
+        };
+        o.onchange = authChanged('tls_key');
+        o.description = _('PEM certificate (chain) for TLS on the local HTTP proxy listener; optional, must be set together with -tls-key and cannot be used with SOCKS5');
+
+        o = taboption('general', form.Value, 'tls_key', _('TLS key file'));
+        o.rmempty = true;
+        o.validate = function(section_id, value) {
+            return validateTLSValue(value, this.section.formvalue(section_id, 'tls_cert'), this.section.formvalue(section_id, 'socks_mode'));
+        };
+        o.onchange = authChanged('tls_cert');
+        o.description = _('PEM private key for TLS on the local HTTP proxy listener; optional, must be set together with -tls-cert and cannot be used with SOCKS5');
 
         o = taboption('general', form.ListValue, 'country', _('Country'));
         o.value('EU', _('EU - Europe'));

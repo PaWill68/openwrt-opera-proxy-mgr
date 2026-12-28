@@ -28,11 +28,6 @@ msgid "Logs"
 msgstr "Журнал"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "Timeout"
-msgstr "Таймаут"
-
-#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/common.js
 msgid "Expecting an integer from %d to %d"
 msgstr "Требуется целое число от %d до %d"
 
@@ -89,6 +84,14 @@ msgid "The value must not be longer than 255 bytes"
 msgstr "Значение не должно быть длиннее 255 байт"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS is only supported in HTTP proxy mode"
+msgstr "TLS поддерживается только в режиме HTTP-прокси"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS certificate and key must be set together"
+msgstr "Сертификат и ключ TLS задаются только вместе"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "The number of instances is limited to %d"
 msgstr "Число экземпляров ограничено: %d"
 
@@ -123,6 +126,10 @@ msgstr "%dд %dч"
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "%d ms"
 msgstr "%d мс"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "Timeout"
+msgstr "Таймаут"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "HTTP %d"
@@ -327,6 +334,22 @@ msgstr "Auth password"
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "Password required from clients (HTTP Basic or SOCKS5 username/password); disabled when empty, must be set together with -auth-user"
 msgstr "Пароль, который требуется от клиентов (HTTP Basic или SOCKS5 username/password); отключен, если пуст, задается только вместе с -auth-user"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS cert file"
+msgstr "Файл сертификата TLS"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "PEM certificate (chain) for TLS on the local HTTP proxy listener; optional, must be set together with -tls-key and cannot be used with SOCKS5"
+msgstr "PEM-сертификат (цепочка) для TLS на локальном HTTP-прокси; необязательно, задаётся только вместе с -tls-key и не используется в SOCKS5"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "TLS key file"
+msgstr "Файл ключа TLS"
+
+#: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
+msgid "PEM private key for TLS on the local HTTP proxy listener; optional, must be set together with -tls-cert and cannot be used with SOCKS5"
+msgstr "PEM-приватный ключ для TLS на локальном HTTP-прокси; необязательно, задаётся только вместе с -tls-cert и не используется в SOCKS5"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "Country"

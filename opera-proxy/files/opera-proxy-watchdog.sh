@@ -228,7 +228,7 @@ report_limit() {
 }
 
 proxy_url() {
-    local bind host port scheme=http
+    local bind host port scheme=http tls_cert tls_key
 
     bind="$(uci -q get "$CFG.$1.bind_address" 2>/dev/null)"
     case "$bind" in
@@ -243,15 +243,25 @@ proxy_url() {
         "[::]") host="[::1]" ;;
     esac
 
-    is_true "$(uci -q get "$CFG.$1.socks_mode" 2>/dev/null)" && scheme=socks5h
+    tls_cert="$(uci -q get "$CFG.$1.tls_cert" 2>/dev/null)"
+    tls_key="$(uci -q get "$CFG.$1.tls_key" 2>/dev/null)"
+    if is_true "$(uci -q get "$CFG.$1.socks_mode" 2>/dev/null)"; then
+        scheme=socks5h
+    elif [ -n "$tls_cert" ] && [ -n "$tls_key" ]; then
+        scheme=https
+    fi
 
     echo "$scheme://$host:$port"
 }
 
 check_request() {
+    local tls_arg=""
     if [ -n "$1" ]; then
+        case "$1" in
+            https://*) tls_arg="--proxy-insecure" ;;
+        esac
         P_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time "$W_TIMEOUT" \
-            --connect-timeout "$W_TIMEOUT" ${3:+--proxy-user "$3"} --proxy "$1" "$2" 2>/dev/null)"
+            --connect-timeout "$W_TIMEOUT" ${tls_arg:+$tls_arg} ${3:+--proxy-user "$3"} --proxy "$1" "$2" 2>/dev/null)"
     else
         P_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time "$W_TIMEOUT" \
             --connect-timeout "$W_TIMEOUT" --noproxy '*' "$2" 2>/dev/null)"

@@ -108,7 +108,7 @@ _is_running() {
 }
 
 _start_instance() {
-    local name="$1" enabled bind owner socks_mode auth_user auth_password
+    local name="$1" enabled bind owner socks_mode auth_user auth_password tls_cert tls_key
 
     _sec="$name"
 
@@ -146,6 +146,23 @@ _start_instance() {
             ;;
     esac
 
+    # TLS локального HTTP-листенера: оба файла задаются только вместе и
+    # не используются в SOCKS5-режиме (TLS поверх SOCKS5 не стандартизирован).
+    config_get tls_cert "$name" tls_cert ''
+    config_get tls_key "$name" tls_key ''
+    if { [ -n "$tls_cert" ] && [ -z "$tls_key" ]; } || \
+       { [ -z "$tls_cert" ] && [ -n "$tls_key" ]; }; then
+        logger -t "$SERVICE_NAME" -p daemon.err \
+            "instance '$name' skipped: tls_cert and tls_key must be set together"
+        return 0
+    fi
+    config_get socks_mode "$name" socks_mode ''
+    if [ -n "$tls_cert" ] && _is_true "$socks_mode"; then
+        logger -t "$SERVICE_NAME" -p daemon.err \
+            "instance '$name' skipped: tls_cert and tls_key are not supported with socks_mode"
+        return 0
+    fi
+
     owner="$(_bind_conflict "$bind")"
     if [ -n "$owner" ]; then
         logger -t "$SERVICE_NAME" -p daemon.err \
@@ -158,11 +175,12 @@ _start_instance() {
     procd_set_param command "$PROG"
 
     # General
-    config_get socks_mode "$name" socks_mode ''
     _is_true "$socks_mode" && procd_append_param command -socks-mode
     _opt bind_address               -bind-address
     _opt auth_user                  -auth-user
     _opt auth_password              -auth-password
+    _opt tls_cert                   -tls-cert
+    _opt tls_key                    -tls-key
     _opt country                    -country
     _list_opt bootstrap_dns         -bootstrap-dns
     _opt cafile                     -cafile
