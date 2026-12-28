@@ -1430,21 +1430,21 @@ return L.Class.extend({
         o.onchange = authChanged('auth_user');
         o.description = _('Password required from clients (HTTP Basic or SOCKS5 username/password); disabled when empty, must be set together with -auth-user');
 
-        o = taboption('general', form.Value, 'tls_cert', _('TLS cert file'));
+        o = taboption('general', form.Value, 'tls_cert', _('TLS cert'));
         o.rmempty = true;
         o.validate = function(section_id, value) {
             return validateTLSValue(value, this.section.formvalue(section_id, 'tls_key'), this.section.formvalue(section_id, 'socks_mode'));
         };
         o.onchange = authChanged('tls_key');
-        o.description = _('PEM certificate (chain) for TLS on the local HTTP proxy listener; optional, must be set together with -tls-key and cannot be used with SOCKS5');
+        o.description = _('Path to PEM-encoded certificate (chain) for TLS on the local HTTP proxy listener; optional, must be set together with -tls-key and cannot be used with -socks-mode');
 
-        o = taboption('general', form.Value, 'tls_key', _('TLS key file'));
+        o = taboption('general', form.Value, 'tls_key', _('TLS key'));
         o.rmempty = true;
         o.validate = function(section_id, value) {
             return validateTLSValue(value, this.section.formvalue(section_id, 'tls_cert'), this.section.formvalue(section_id, 'socks_mode'));
         };
         o.onchange = authChanged('tls_cert');
-        o.description = _('PEM private key for TLS on the local HTTP proxy listener; optional, must be set together with -tls-cert and cannot be used with SOCKS5');
+        o.description = _('Path to PEM-encoded private key for TLS on the local HTTP proxy listener; optional, must be set together with -tls-cert and cannot be used with -socks-mode');
 
         o = taboption('general', form.ListValue, 'country', _('Country'));
         o.value('EU', _('EU - Europe'));
