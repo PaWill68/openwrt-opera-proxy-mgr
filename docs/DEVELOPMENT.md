@@ -9,7 +9,7 @@
     docs/                            DEVELOPMENT.md (этот файл), screenshots/ (скриншоты страниц LuCI-приложения)
     luci-app-opera-proxy/            LuCI-приложение в раскладке luci.mk: htdocs/ (JS: main, common, service, watchdog, logs), root/ (меню, ACL), po/ (перевод)
     opera-proxy/                     пакет: Makefile + files/ (init, служба watchdog, config); бинарник кладёт CI в bin/
-    scripts/                         install.sh, lint.sh, collect-packages.sh, release-notes.sh, conn-life.sh
+    scripts/                         install.sh, lint.sh, collect-packages.sh, release-notes.sh
     tools/i18n.py                    извлечение строк, слияние с .po, проверка, локальная сборка .lmo
 
 Конвейер `build.yml`:
