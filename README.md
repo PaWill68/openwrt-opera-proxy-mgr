@@ -18,6 +18,18 @@
 **`.apk`** - OpenWrt 25.12 (apk)\
 Архитектуры по умолчанию: `mipsel_24kc`, `mips_24kc`, `arm_cortex-a7_neon-vfpv4`, `aarch64_cortex-a53`, `x86_64`.
 
+**Содержание:**
+
+- [Скриншоты](#скриншоты)
+- [Установка](#установка)
+- [Инстансы и конфигурация](#инстансы-и-конфигурация)
+- [Аутентификация клиентов](#аутентификация-клиентов)
+- [TLS локального прокси](#tls-локального-прокси)
+- [Управление из консоли](#управление-из-консоли)
+- [Watchdog](#watchdog)
+- [Для разработчиков](#для-разработчиков)
+- [Лицензия](#лицензия)
+
 ## Скриншоты
 
 | Службы | Настройки |
@@ -222,27 +234,82 @@ free прокси на момент публикации являются раб
 
 ## TLS локального прокси
 
-Нужна сборка opera-proxy с флагами `-tls-cert` и `-tls-key` (в upstream это не входит в 1.34.0). В LuCI задайте на вкладке
-"Основные" поля "TLS cert file" и "TLS key file" (только оба вместе) или в консоли:
+Нужна сборка opera-proxy с флагами `-tls-cert` и `-tls-key` (opera-proxy 1.35.0 или новее). В LuCI задайте на вкладке "Основные" поля "TLS cert" и "TLS key" (только оба вместе)
+или используйте команды из следующего подраздела.
 
-    uci set opera-proxy.main.tls_cert='/etc/ssl/certs/uhttpd/homerouter-fullchain.pem'
-    uci set opera-proxy.main.tls_key='/etc/ssl/certs/uhttpd/uhttpd.key'
-    uci commit opera-proxy
-    /etc/init.d/opera-proxy reload
+### Где взять сертификат и ключ
 
-* TLS включается, когда заданы оба поля; пустые значения оставляют обычный HTTP-прокси. Задавать только одно поле нельзя.
-* TLS доступен только в HTTP-режиме. В `socks_mode` инстанс с `tls_cert`/`tls_key` не запускается: TLS поверх SOCKS5 не
-  стандартизирован и не поддерживается распространенными клиентами.
-* В `tls_cert` указывайте PEM-файл с цепочкой: сертификат сервера и промежуточный CA (например, `homerouter.lan` +
-  `Homerouter Intermediate CA`); в `tls_key` — приватный ключ сертификата сервера. Корневой CA в серверный файл не нужен:
-  его устанавливают в доверенные на клиентах.
-* Клиент должен поддерживать HTTPS-прокси и доверять выпустившему сертификат корневому CA. Пример с `curl`:
+Если у вас уже есть сертификат на адрес или имя роутера (от своего удостоверяющего центра или публичный), укажите пути к
+его файлам в формате PEM: первая строка файла начинается с `-----BEGIN`. Иначе установите `openssl-util` и выполните на
+роутере команды ниже. Они берут текущий адрес LAN, создают сертификаты и включают TLS у инстанса `main`:
 
-      curl --proxy-cacert root-ca.pem -x https://alice:s3cret@192.168.1.1:18080 https://example.com
+    apk add openssl-util        # OpenWrt 24.10: opkg update && opkg install openssl-util
 
-* Сертификат и ключ читаются при старте инстанса; после обновления сертификата перезапустите инстанс (`reload`).
-* Встроенные проверки LuCI и watchdog ходят к локальному TLS-прокси с `--proxy-insecure`: это проверка доступности на самом
-  роутере, а не защищенное соединение с клиентского устройства.
+```sh
+mkdir -p /etc/opera-proxy && cd /etc/opera-proxy
+umask 077
+
+# свой корневой сертификат: создается только один раз
+[ -f ca.key ] || openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Opera Proxy CA" \
+    -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -keyout ca.key -out ca.crt
+
+# ключ и сертификат прокси
+ip=$(uci get network.lan.ipaddr | cut -d' ' -f1 | cut -d/ -f1)
+openssl req -newkey rsa:2048 -nodes -subj "/CN=$ip" -keyout proxy.key -out proxy.csr
+printf 'subjectAltName=IP:%s,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' "$ip" > ext.cnf
+openssl x509 -req -in proxy.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 825 \
+    -extfile ext.cnf -out proxy.crt
+rm proxy.csr ext.cnf
+```
+
+```sh
+# включить TLS у инстанса main (только режим HTTP)
+case "$(uci -q get opera-proxy.main.socks_mode)" in
+    1|on|true|yes)
+        echo "Инстанс main в режиме SOCKS5: TLS не включен"
+        ;;
+    *)
+        uci set opera-proxy.main.tls_cert='/etc/opera-proxy/proxy.crt'
+        uci set opera-proxy.main.tls_key='/etc/opera-proxy/proxy.key'
+        uci commit opera-proxy
+        /etc/init.d/opera-proxy restart main
+        ;;
+esac
+```
+
+После смены адреса роутера выполните эти команды еще раз. `ca.crt` на клиентах переустанавливать не нужно, но адрес прокси в
+их настройках придется поменять.
+
+В каталоге `/etc/opera-proxy` появятся такие файлы:
+
+| Файл | Что это и где нужен |
+| --- | --- |
+| `proxy.crt` | сертификат прокси, указывается в поле "TLS cert" |
+| `proxy.key` | ключ прокси, указывается в поле "TLS key" |
+| `ca.crt` | корневой сертификат, скопируйте на клиентские устройства и добавьте в доверенные |
+| `ca.key` | ключ корневого сертификата, нужен только для выпуска новых сертификатов прокси |
+| `ca.srl` | служебный счетчик серийных номеров, создается автоматически |
+
+* Файлы `ca.key` и `proxy.key` никому не передавайте.
+* Чтобы адрес прокси на клиентах не менялся, заведите постоянное имя:
+  `uci add_list dhcp.lan.interface_name='proxy.lan'; uci commit dhcp; /etc/init.d/dnsmasq restart`, добавьте в
+  `subjectAltName` запись `DNS:proxy.lan` и выпустите сертификат заново.
+* Чтобы файлы пережили обновление прошивки: `echo /etc/opera-proxy/ >> /etc/sysupgrade.conf`.
+
+### Как это работает
+
+* TLS включается, когда заданы оба поля. Пустые значения оставляют обычный HTTP-прокси.
+* TLS доступен только в HTTP-режиме. В `socks_mode` инстанс с `tls_cert`/`tls_key` не запускается.
+* Если сертификат выдан промежуточным центром, в `tls_cert` должна быть цепочка: сертификат сервера, затем промежуточный.
+* Клиент должен поддерживать HTTPS-прокси и доверять корневому сертификату. Проверка с компьютера в локальной сети
+  (без аутентификации уберите `alice:s3cret@`):
+
+      curl --proxy-cacert ca.crt -x https://alice:s3cret@192.168.1.1:18080 https://example.com
+
+* После замены файлов сертификата перезапустите инстанс: `/etc/init.d/opera-proxy restart main`. Команда `reload` этого не
+  сделает, потому что настройки не изменились.
+* Встроенные проверки LuCI и watchdog не проверяют сертификат (`--proxy-insecure`): они проверяют только работу инстанса.
 
 
 ## Управление из консоли
