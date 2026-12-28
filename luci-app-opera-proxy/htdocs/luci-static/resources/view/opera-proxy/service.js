@@ -1432,6 +1432,7 @@ return L.Class.extend({
 
         o = taboption('general', form.Value, 'tls_cert', _('TLS cert'));
         o.rmempty = true;
+        o.placeholder = '/etc/opera-proxy/proxy.crt';
         o.validate = function(section_id, value) {
             return validateTLSValue(value, this.section.formvalue(section_id, 'tls_key'), this.section.formvalue(section_id, 'socks_mode'));
         };
@@ -1440,6 +1441,7 @@ return L.Class.extend({
 
         o = taboption('general', form.Value, 'tls_key', _('TLS key'));
         o.rmempty = true;
+        o.placeholder = '/etc/opera-proxy/proxy.key';
         o.validate = function(section_id, value) {
             return validateTLSValue(value, this.section.formvalue(section_id, 'tls_cert'), this.section.formvalue(section_id, 'socks_mode'));
         };
