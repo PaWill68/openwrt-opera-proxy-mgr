@@ -11,10 +11,10 @@ LUCI_DESCRIPTION:=LuCI web interface for the opera-proxy service with several na
 LUCI_DEPENDS:=+opera-proxy +curl
 LUCI_PKGARCH:=all
 
-# Версия пакета. CI подставляет сюда версию upstream и ревизию (например 1.30.0 и 1).
+# Версия пакета. CI подставляет сюда версию upstream и ревизию (например 1.35.0 и 1).
 # SDK сам формирует версию основного пакета как "<PKG_VERSION>-r<PKG_RELEASE>" - поэтому
-# "-rN" в PKG_VERSION вписывать нельзя (получится 1.30.0-r1-r1, а в .apk такая версия недопустима).
-PKG_VERSION:=1.30.0
+# "-rN" в PKG_VERSION вписывать нельзя (получится 1.35.0-r1-r1, а в .apk такая версия недопустима).
+PKG_VERSION:=1.35.0
 PKG_RELEASE:=1
 
 # Пакет перевода luci.mk версионирует отдельно и берёт PKG_PO_VERSION как есть, без ревизии.
