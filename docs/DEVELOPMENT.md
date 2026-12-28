@@ -35,8 +35,9 @@
 
 ## Разработка
 
-Минимальная версия opera-proxy - 1.35.0: в ней появились `-tls-sert` и `-tls-key`, а `-bind-address` по умолчанию
-стал `0.0.0.0:18080`. Это значение повторено в `DEFAULT_BIND` (init, watchdog, `service.js`), при смене в upstream меняйте все три.
+Минимальная версия opera-proxy - 1.35.0: в ней появились `-tls-cert` и `-tls-key`. В 1.34.0 добавлены `-auth-user` и
+`-auth-password`, а `-bind-address` по умолчанию стал `0.0.0.0:18080`. Это значение повторено в `DEFAULT_BIND` (init,
+watchdog, `service.js`), при смене в upstream меняйте все три.
 
     bash scripts/lint.sh                  # все проверки (нужны bash, python3, node; для jsmin - cc и интернет)
     python3 tools/i18n.py all             # обновить .pot/.po, проверить, собрать dist/i18n/*.lmo
