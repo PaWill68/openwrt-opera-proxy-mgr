@@ -336,20 +336,20 @@ msgid "Password required from clients (HTTP Basic or SOCKS5 username/password); 
 msgstr "Пароль, который требуется от клиентов (HTTP Basic или SOCKS5 username/password); отключен, если пуст, задается только вместе с -auth-user"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "TLS cert file"
-msgstr "Файл сертификата TLS"
+msgid "TLS cert"
+msgstr "TLS cert"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "PEM certificate (chain) for TLS on the local HTTP proxy listener; optional, must be set together with -tls-key and cannot be used with SOCKS5"
-msgstr "PEM-сертификат (цепочка) для TLS на локальном HTTP-прокси; необязательно, задаётся только вместе с -tls-key и не используется в SOCKS5"
+msgid "Path to PEM-encoded certificate (chain) for TLS on the local HTTP proxy listener; optional, must be set together with -tls-key and cannot be used with -socks-mode"
+msgstr "Путь к PEM-сертификату (цепочке) для TLS на локальном HTTP-прокси; необязательно, задается только вместе с -tls-key и не используется с -socks-mode"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "TLS key file"
-msgstr "Файл ключа TLS"
+msgid "TLS key"
+msgstr "TLS key"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
-msgid "PEM private key for TLS on the local HTTP proxy listener; optional, must be set together with -tls-cert and cannot be used with SOCKS5"
-msgstr "PEM-приватный ключ для TLS на локальном HTTP-прокси; необязательно, задаётся только вместе с -tls-cert и не используется в SOCKS5"
+msgid "Path to PEM-encoded private key for TLS on the local HTTP proxy listener; optional, must be set together with -tls-cert and cannot be used with -socks-mode"
+msgstr "Путь к приватному ключу в формате PEM для TLS на локальном HTTP-прокси; необязательно, задается только вместе с -tls-cert и не используется с -socks-mode"
 
 #: luci-app-opera-proxy/htdocs/luci-static/resources/view/opera-proxy/service.js
 msgid "Country"
